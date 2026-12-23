@@ -4,6 +4,7 @@ import Seo from '../../components/Seo';
 import Icon from '../../components/Icon';
 import RichText from '../../components/RichText';
 import { Badge, Button, Card, Checkbox, EmptyState, ErrorState, Field, Input, LinkButton, Notice, PageHero, Pagination, SectionHeading, Select, Skeleton, Textarea, UploadButton, cn, useToast } from '../../components/ui';
+import { MadingReactions } from '../../components/InteractiveWidgets';
 import { useFetch } from '../../lib/hooks';
 import { fmtDate, stripHtml } from '../../lib/format';
 import { post } from '../../lib/api';
@@ -213,6 +214,7 @@ export function WorkDetail() {
           <span className="inline-flex items-center gap-1.5"><Icon name="calendar" className="h-4 w-4" /> {fmtDate(w.published_at)}</span>
           <span className="inline-flex items-center gap-1.5"><Icon name="eye" className="h-4 w-4" /> {w.views || 0} kali dibaca</span>
         </div>
+        <MadingReactions workId={w.id} />
       </PageHero>
       <section className="container-school py-10 sm:py-14">
         <div className="grid gap-8 lg:grid-cols-[1fr_300px]">

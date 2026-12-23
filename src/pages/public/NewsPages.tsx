@@ -5,6 +5,7 @@ import Icon from '../../components/Icon';
 import RichText from '../../components/RichText';
 import { Badge, Button, Card, EmptyState, ErrorState, Input, LinkButton, Notice, PageHero, Pagination, Skeleton, cn, useToast } from '../../components/ui';
 import { useFetch, useDebounced } from '../../lib/hooks';
+import { NewsComments } from '../../components/InteractiveWidgets';
 import { fmtDate, stripHtml } from '../../lib/format';
 import { track } from '../../lib/analytics';
 
@@ -244,6 +245,8 @@ export function NewsDetail() {
                 </div>
               </div>
             </Card>
+
+            <NewsComments newsId={n.id} />
 
             {related.length > 0 && (
               <div className="mt-10">
