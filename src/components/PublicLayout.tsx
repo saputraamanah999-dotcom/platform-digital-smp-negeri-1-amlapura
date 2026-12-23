@@ -9,6 +9,7 @@ import ContentProtection from './ContentProtection';
 import SiteControls from './SiteControls';
 import { Avatar, Button, cn, Input, Modal } from './ui';
 import { startSession, track } from '../lib/analytics';
+import { getSocialLinks, schoolCoords, directionsUrl } from '../lib/social';
 
 const navCls = (active: boolean) =>
   cn('inline-flex items-center gap-1 whitespace-nowrap rounded-xl px-2 py-2 text-[13px] font-semibold transition-colors 2xl:px-2.5', active ? 'bg-softblue text-navy' : 'text-slate-600 hover:bg-softblue/70 hover:text-navy');
@@ -53,7 +54,7 @@ function DesktopNavItem({ item, children, open, setOpen, pathname }: { item: Men
 }
 
 export default function PublicLayout() {
-  const { settings, menus, banners } = useSite();
+  const { settings, menus, banners, settingsError, refresh } = useSite();
   const { user, me, signOut } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
@@ -125,9 +126,20 @@ export default function PublicLayout() {
 
   const portalTarget = me?.isStaff ? '/admin' : '/portal';
   const portalLabel = me?.isStaff ? 'Admin' : 'Portal';
+  // Media sosial: satu sumber data untuk strip header, menu HP, footer, dan Kontak.
+  const socials = getSocialLinks(settings);
+  const coords = schoolCoords(settings);
 
   return (
     <div className="flex min-h-screen flex-col">
+      {/* Pemberitahuan gagal muat pengaturan + tombol Coba lagi (bukan skeleton terus-menerus) */}
+      {settingsError && (
+        <div role="alert" className="flex flex-wrap items-center justify-center gap-3 bg-rose/10 px-4 py-2 text-center text-[12.5px] font-semibold text-rose">
+          <span>{settingsError}</span>
+          <Button variant="outline" size="sm" onClick={refresh}><Icon name="refresh" className="h-3.5 w-3.5" /> Coba lagi</Button>
+        </div>
+      )}
+
       {/* Utility strip */}
       <div className="hidden bg-navy-deep text-white/70 sm:block">
         <div className="container-school flex h-9 items-center justify-between text-[11.5px] font-medium">
@@ -135,6 +147,11 @@ export default function PublicLayout() {
             <span className="h-1.5 w-1.5 rounded-full bg-gold" /> Situs resmi {settings.school_name || 'SMP NEGERI 1 AMLAPURA'}
           </span>
           <div className="flex items-center gap-5">
+            {socials.map((s) => (
+              <a key={s.key} href={s.url} target="_blank" rel="noopener noreferrer" aria-label={s.aria} title={s.label} className="transition-colors hover:text-white">
+                <Icon name={s.icon} className="h-3.5 w-3.5" />
+              </a>
+            ))}
             <Link to="/data-sekolah" className="transition-colors hover:text-white">Data Sekolah</Link>
             <Link to="/informasi/ppid" className="transition-colors hover:text-white">PPID</Link>
             <Link to="/informasi/pengaduan" className="transition-colors hover:text-white">Pengaduan</Link>
@@ -255,6 +272,15 @@ export default function PublicLayout() {
                   </li>
                 </ul>
               </div>
+              {socials.length > 0 && (
+                <div className="mt-3 flex items-center justify-center gap-1.5">
+                  {socials.map((s) => (
+                    <a key={s.key} href={s.url} target="_blank" rel="noopener noreferrer" aria-label={s.aria} title={s.label} className="flex h-10 w-10 items-center justify-center rounded-xl border border-line text-slate-500 transition-colors hover:bg-softblue hover:text-navy">
+                      <Icon name={s.icon} className="h-4 w-4" />
+                    </a>
+                  ))}
+                </div>
+              )}
               <p className="mt-4 flex items-center justify-center gap-2 px-3 text-center text-[11.5px] font-semibold text-muted">
                 <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-gold" /> Situs resmi {settings.school_name || 'SMP NEGERI 1 AMLAPURA'}
               </p>
@@ -304,11 +330,11 @@ export default function PublicLayout() {
         <Outlet />
       </main>
 
-      {/* Footer — dikelompokkan: Identitas, Jelajahi, Layanan, Kontak. Di HP: 2 kolom. */}
+      {/* Footer — dikelompokkan: Identitas, Profil, Informasi, Layanan, Kontak. Di HP: 2 kolom. */}
       <footer className="relative overflow-hidden bg-navy-deep text-white/70">
         <div className="absolute inset-0 bg-[radial-gradient(700px_300px_at_10%_0%,rgba(200,169,91,0.16),transparent_60%),radial-gradient(700px_400px_at_95%_100%,rgba(36,85,138,0.5),transparent_60%)]" />
         <div className="container-school relative pb-28 pt-14 md:pb-14">
-          <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.35fr_0.85fr_0.85fr_1.1fr]">
+          <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.25fr_0.72fr_0.72fr_0.72fr_1.05fr]">
             {/* Identitas */}
             <div className="min-w-0">
               <div className="flex items-center gap-3">
@@ -326,17 +352,27 @@ export default function PublicLayout() {
               </dl>
             </div>
 
-            {/* Jelajahi */}
-            <nav aria-label="Jelajahi footer" className="min-w-0">
-              <h3 className="text-[11px] font-bold uppercase tracking-[0.18em] text-gold">Jelajahi</h3>
+            {/* Profil — hanya tautan yang halamannya benar-benar ada */}
+            <nav aria-label="Profil footer" className="min-w-0">
+              <h3 className="text-[11px] font-bold uppercase tracking-[0.18em] text-gold">Profil</h3>
               <ul className="mt-4 space-y-2.5 text-sm">
-                {topItems.slice(0, 5).map((m) => (
-                  <li key={m.id} className="min-w-0">
-                    <Link to={m.url} className="break-words transition-colors hover:text-white">{m.label}</Link>
-                  </li>
-                ))}
-                <li><Link to="/data-sekolah" className="transition-colors hover:text-white">Data Sekolah</Link></li>
+                <li><Link to="/profil" className="transition-colors hover:text-white">Tentang Sekolah</Link></li>
                 <li><Link to="/warga-sekolah" className="transition-colors hover:text-white">Guru &amp; Staf</Link></li>
+                <li><Link to="/akademik" className="transition-colors hover:text-white">Fasilitas &amp; Program</Link></li>
+                <li><Link to="/osis" className="transition-colors hover:text-white">OSIS</Link></li>
+                <li><Link to="/data-sekolah" className="transition-colors hover:text-white">Data Sekolah</Link></li>
+              </ul>
+            </nav>
+
+            {/* Informasi */}
+            <nav aria-label="Informasi footer" className="min-w-0">
+              <h3 className="text-[11px] font-bold uppercase tracking-[0.18em] text-gold">Informasi</h3>
+              <ul className="mt-4 space-y-2.5 text-sm">
+                <li><Link to="/berita" className="transition-colors hover:text-white">Berita</Link></li>
+                <li><Link to="/informasi/pengumuman" className="transition-colors hover:text-white">Pengumuman</Link></li>
+                <li><Link to="/akademik#agenda" className="transition-colors hover:text-white">Agenda</Link></li>
+                <li><Link to="/galeri" className="transition-colors hover:text-white">Galeri</Link></li>
+                <li><Link to="/mading" className="transition-colors hover:text-white">Mading Digital</Link></li>
               </ul>
             </nav>
 
@@ -345,12 +381,10 @@ export default function PublicLayout() {
               <h3 className="text-[11px] font-bold uppercase tracking-[0.18em] text-gold">Layanan</h3>
               <ul className="mt-4 space-y-2.5 text-sm">
                 <li><Link to="/spmb" className="hover:text-white">SPMB / PPDB</Link></li>
+                <li><Link to="/perpustakaan" className="hover:text-white">Perpustakaan</Link></li>
+                <li><Link to="/informasi/download" className="hover:text-white">Download Center</Link></li>
                 <li><Link to="/informasi/pengaduan" className="hover:text-white">Pengaduan</Link></li>
                 <li><Link to="/informasi/ppid" className="hover:text-white">PPID</Link></li>
-                <li><Link to="/informasi/buku-tamu" className="hover:text-white">Buku Tamu</Link></li>
-                <li><Link to="/informasi/download" className="hover:text-white">Download Center</Link></li>
-                <li><Link to="/perpustakaan" className="hover:text-white">Perpustakaan</Link></li>
-                <li><Link to="/mading" className="hover:text-white">Mading Digital</Link></li>
               </ul>
             </nav>
 
@@ -381,9 +415,10 @@ export default function PublicLayout() {
                     </a>
                   )}
                   <a
-                    href={`https://www.google.com/maps/dir/?api=1&destination=-8.4336,115.6114`}
+                    href={directionsUrl(coords.lat, coords.lng)}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
+                    aria-label="Buka petunjuk arah ke lokasi sekolah di Google Maps (tab baru)"
                     className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-white/15 px-3 text-[12px] font-semibold text-white/85 transition-colors hover:bg-white/10"
                   >
                     <Icon name="navigation" className="h-3.5 w-3.5" /> Petunjuk Arah
@@ -399,9 +434,11 @@ export default function PublicLayout() {
                 </div>
               </address>
               <div className="mt-4 flex gap-2">
-                {settings.instagram && <a href={settings.instagram} target="_blank" rel="noreferrer" className="rounded-xl border border-white/15 px-3 py-1.5 text-xs hover:bg-white/10">Instagram</a>}
-                {settings.facebook && <a href={settings.facebook} target="_blank" rel="noreferrer" className="rounded-xl border border-white/15 px-3 py-1.5 text-xs hover:bg-white/10">Facebook</a>}
-                {settings.youtube && <a href={settings.youtube} target="_blank" rel="noreferrer" className="rounded-xl border border-white/15 px-3 py-1.5 text-xs hover:bg-white/10">YouTube</a>}
+                {socials.map((s) => (
+                  <a key={s.key} href={s.url} target="_blank" rel="noopener noreferrer" aria-label={s.aria} title={s.label} className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 text-white/85 transition-colors hover:bg-white/10">
+                    <Icon name={s.icon} className="h-4 w-4" />
+                  </a>
+                ))}
               </div>
             </div>
           </div>
