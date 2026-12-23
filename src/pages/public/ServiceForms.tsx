@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import Seo from '../../components/Seo';
 import Icon from '../../components/Icon';
@@ -8,6 +8,10 @@ import { useSite } from '../../contexts/SiteContext';
 import { fmtDate, statusLabel, statusTone } from '../../lib/format';
 import { get, post } from '../../lib/api';
 import { track } from '../../lib/analytics';
+import { directionsUrl, getSocialLinks, schoolCoords } from '../../lib/social';
+
+// Peta dimuat terpisah (code-split) agar formulir kontak tetap ringan.
+const LazySchoolMap = lazy(() => import('../../components/SchoolMap'));
 
 const COMPLAINT_CATEGORIES = ['Akademik', 'Kesiswaan', 'Sarana & Prasarana', 'Pelayanan Administrasi', 'Keamanan & Kenyamanan', 'Lainnya'];
 
@@ -732,6 +736,8 @@ export function Contact() {
   const toast = useToast();
   const { settings } = useSite();
   const [params] = useSearchParams();
+  const coords = useMemo(() => schoolCoords(settings), [settings]);
+  const socials = useMemo(() => getSocialLinks(settings), [settings]);
   const [form, setForm] = useState({ name: '', email: '', subject: params.get('subject') || '', message: '' });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [sending, setSending] = useState(false);
@@ -817,16 +823,28 @@ export function Contact() {
               )}
             </Card>
             <Card className="overflow-hidden">
-              <div className="flex aspect-[4/3] items-center justify-center bg-gradient-to-br from-navy to-royal text-center text-white/70">
-                {settings.map_embed_url ? (
-                  <iframe src={settings.map_embed_url} title="Peta lokasi sekolah" className="h-full w-full" loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
-                ) : (
-                  <div className="px-6">
-                    <Icon name="map-pin" className="mx-auto h-9 w-9 text-gold" />
-                    <p className="mt-3 text-sm font-semibold text-white">Peta lokasi belum tersedia</p>
-                    <p className="mt-1 text-xs text-white/60">Koordinat dan URL peta resmi menunggu konfirmasi sekolah.</p>
-                  </div>
-                )}
+              <p className="px-5 pt-5 text-lg font-bold text-navy">Lokasi Sekolah</p>
+              <p className="mt-1 px-5 text-[13px] leading-relaxed text-muted">Peta dari OpenStreetMap dengan koordinat resmi dari admin sekolah.</p>
+              <div className="mt-3">
+                <Suspense fallback={<div className="grid h-[320px] place-items-center text-sm text-muted">Memuat peta…</div>}>
+                  <LazySchoolMap lat={coords.lat} lng={coords.lng} name={settings.school_name || 'SMP Negeri 1 Amlapura'} height="320px" />
+                </Suspense>
+              </div>
+              <div className="flex flex-wrap gap-2 p-5">
+                <a
+                  href={directionsUrl(coords.lat, coords.lng)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Buka petunjuk arah dari posisi Anda ke sekolah di Google Maps (tab baru)"
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-navy px-3.5 text-[12.5px] font-semibold text-white transition-colors hover:bg-royal"
+                >
+                  <Icon name="navigation" className="h-4 w-4" /> Petunjuk Arah
+                </a>
+                {socials.map((s) => (
+                  <a key={s.key} href={s.url} target="_blank" rel="noopener noreferrer" aria-label={s.aria} title={s.label} className="flex min-h-10 w-10 items-center justify-center rounded-xl border border-line text-slate-500 transition-colors hover:bg-softblue hover:text-navy">
+                    <Icon name={s.icon} className="h-4 w-4" />
+                  </a>
+                ))}
               </div>
             </Card>
             <Card className="p-5">
