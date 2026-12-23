@@ -54,9 +54,8 @@ export default function WelcomeGreeting({ variant = 'admin' }: { variant?: 'admi
     <div className="fixed inset-0 z-[92] flex items-center justify-center bg-navy-deep/70 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Sambutan pengguna">
       <div className="rise w-full max-w-md overflow-hidden rounded-[2rem] border border-white/20 bg-white text-center shadow-[var(--shadow-lift)]">
         <div className="relative bg-navy px-6 pb-8 pt-7 text-white">
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(420px_200px_at_80%_0%,rgba(232,185,35,0.28),transparent_60%)]" aria-hidden="true" />
           <SiteLogo className="relative mx-auto h-16 w-16 rounded-2xl bg-white/10 p-1.5 ring-1 ring-white/20" />
-          <p className="relative mt-3 text-[11px] font-bold uppercase tracking-[0.2em] text-gold">{settings.motto || 'Gratha Jnana'}</p>
+          <p className="relative mt-3 text-[12px] font-bold uppercase tracking-[0.2em] text-gold">{settings.motto || 'Gratha Jnana'}</p>
           <h1 className="relative mt-2 font-display text-[26px] font-bold leading-snug">
             {greet}, {name}
           </h1>
