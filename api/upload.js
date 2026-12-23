@@ -2,29 +2,34 @@
 // POST { fileName, fileBase64, contentType, folder, scope: 'public'|'form'|'private' }
 // GET  ?sign=<path>  -> temporary signed URL (staff only)
 // DELETE ?id=<media_files.id> -> usage-checked delete (media.manage)
+//
+// Keamanan unggahan (Prompt Update Fitur):
+//  - Gambar HANYA JPG/JPEG maksimal 5 MB; SVG/HTML/PHP/ZIP/tipe lain ditolak.
+//  - Pemeriksaan isi berkas (magic bytes) di server, bukan sekadar nama.
+//  - Setiap gambar dibuat ULANG dengan sharp: EXIF & data GPS dibuang,
+//    dimensi dibatasi, nama berkas acak (UUID) sehingga tidak bisa dieksekusi.
+import sharp from 'sharp';
 import supabase from './db-client.js';
 import { getAuth, can } from './_lib/auth.js';
 import { setCors, clean, getIp, rateLimit, randomCode, slugify, writeAudit, fail } from './_lib/http.js';
+import { checkImageUpload, isJpegMagic, IMAGE_MAX_BYTES } from './_lib/imageSecurity.js';
 
 const MIME_EXT = {
-  'image/jpeg': ['jpg', 'jpeg'], 'image/png': ['png'], 'image/webp': ['webp'], 'image/gif': ['gif'], 'image/svg+xml': ['svg'],
+  'image/jpeg': ['jpg', 'jpeg'],
   'application/pdf': ['pdf'], 'application/msword': ['doc'],
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['docx'],
   'application/vnd.ms-excel': ['xls'], 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['xlsx'],
-  'text/plain': ['txt'], 'video/mp4': ['mp4'],
+  'text/plain': ['txt'],
 };
-const MAX_BYTES = 3 * 1024 * 1024; // Vercel serverless request body limit is 4.5MB (base64 inflates ~33%)
+const MAX_BYTES = 3 * 1024 * 1024; // dokumen: Vercel serverless request body limit 4.5MB (base64 +33%)
+const IMAGE_REENCODE_MAX = 2000; // sisi terpanjang setelah dibuat ulang
 const PUBLIC_BUCKETS = ['public-school-assets', 'public-news-media', 'public-documents'];
 const PRIVATE_BUCKET = 'private-attachments';
 
 function magicOk(buffer, mime) {
   const hex = buffer.subarray(0, 12).toString('hex');
   if (mime === 'application/pdf') return buffer.subarray(0, 4).toString() === '%PDF';
-  if (mime === 'image/png') return hex.startsWith('89504e47');
-  if (mime === 'image/jpeg') return hex.startsWith('ffd8ff');
-  if (mime === 'image/gif') return hex.startsWith('47494638');
-  if (mime === 'image/webp') return hex.startsWith('52494646') && buffer.subarray(8, 12).toString() === 'WEBP';
-  return true; // office/text/svg formats: rely on extension + MIME allowlist
+  return true; // office/text: bergantung pada allowlist ekstensi + MIME
 }
 
 const USAGE_CHECKS = [
@@ -33,6 +38,15 @@ const USAGE_CHECKS = [
   ['achievements', 'image_url'], ['partners', 'logo_url'], ['agendas', 'poster_url'], ['livestreams', 'poster_url'],
   ['student_works', 'file_url'], ['public_information', 'file_url'], ['site_settings', 'value'],
 ];
+
+/** Buat ulang JPG dengan sharp: buang metadata/EXIF/GPS, batasi dimensi. */
+async function rebuildJpeg(buffer) {
+  return sharp(buffer, { limitInputPixels: 40_000_000, failOn: 'warning' })
+    .rotate() // patuhi orientasi EXIF sebelum metadata dibuang
+    .resize({ width: IMAGE_REENCODE_MAX, height: IMAGE_REENCODE_MAX, fit: 'inside', withoutEnlargement: true })
+    .jpeg({ quality: 85, mozjpeg: true })
+    .toBuffer();
+}
 
 export default async function handler(req, res) {
   setCors(res);
@@ -87,6 +101,9 @@ export default async function handler(req, res) {
       if (!ctx) return fail(res, 401, 'Silakan masuk terlebih dahulu.');
       const allowed = can(ctx, ['media.manage', 'news.manage', 'pages.manage', 'galleries.manage', 'profile.manage', 'documents.manage', 'services_queue.manage', 'operations.manage', 'settings.manage', 'academics.manage', 'library.manage']);
       if (!allowed) return fail(res, 403, 'Anda tidak memiliki izin mengunggah berkas.');
+      if (!rateLimit(`upload-user:${ctx.user.email}`, 40, 600000)) {
+        return fail(res, 429, 'Batas unggahan tercapai (40 berkas / 10 menit). Coba lagi nanti.');
+      }
     } else {
       if (!rateLimit(`upload:${ip}`, 6, 600000)) return fail(res, 429, 'Terlalu banyak unggahan. Coba lagi beberapa menit lagi.');
     }
@@ -94,36 +111,73 @@ export default async function handler(req, res) {
     const fileName = clean(b.fileName || 'berkas', 160);
     const contentType = String(b.contentType || '').toLowerCase().split(';')[0].trim();
     const ext = (fileName.split('.').pop() || '').toLowerCase();
-    const allowedExts = MIME_EXT[contentType];
-    if (!allowedExts || !allowedExts.includes(ext)) {
-      return fail(res, 400, 'Tipe berkas tidak diizinkan. Gunakan gambar (JPG/PNG/WEBP/GIF), PDF, dokumen Office, atau TXT.');
+    if (ext === 'svg' || contentType === 'image/svg+xml') {
+      return fail(res, 400, 'Berkas SVG tidak diizinkan karena dapat menyimpan skrip. Gunakan JPG.');
     }
-    if (ext === 'svg' && scope === 'form') return fail(res, 400, 'Berkas SVG tidak diizinkan untuk formulir publik.');
+    if (['php', 'html', 'htm', 'js', 'zip', 'exe', 'sh', 'bat', 'phtml'].includes(ext)) {
+      return fail(res, 400, 'Tipe berkas berbahaya ditolak.');
+    }
+
     if (typeof b.fileBase64 !== 'string' || !b.fileBase64) return fail(res, 400, 'Berkas tidak terbaca.');
     let buffer;
     try { buffer = Buffer.from(b.fileBase64, 'base64'); } catch { return fail(res, 400, 'Berkas tidak valid.'); }
     if (!buffer.length) return fail(res, 400, 'Berkas kosong.');
-    if (buffer.length > MAX_BYTES) return fail(res, 413, 'Ukuran berkas melebihi batas 3 MB.');
-    if (!magicOk(buffer, contentType)) return fail(res, 400, 'Isi berkas tidak sesuai dengan tipe yang dinyatakan.');
+
+    const looksImage = contentType.startsWith('image/') || ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'tiff', 'svg'].includes(ext);
+
+    if (looksImage) {
+      // ===== Alur gambar: HANYA JPG, divalidasi isi + dibuat ulang di server =====
+      const verdict = checkImageUpload(buffer, { declaredMime: contentType, fileName });
+      if (!verdict.ok) return fail(res, verdict.code, verdict.error);
+      let out;
+      try {
+        out = await rebuildJpeg(buffer);
+      } catch (err) {
+        return fail(res, 400, 'Gambar tidak dapat diproses. Pastikan berkas JPG yang valid (maksimal 5 MB).');
+      }
+      if (!out?.length) return fail(res, 400, 'Gambar tidak dapat diproses.');
+      buffer = out; // hasil bersih tanpa EXIF/GPS
+    } else {
+      // ===== Alur dokumen: allowlist ketat, ukuran maksimal 3 MB =====
+      if (!MIME_EXT[contentType]) {
+        return fail(res, 400, 'Tipe berkas tidak diizinkan. Gunakan JPG untuk gambar, atau PDF/dokumen Office/TXT untuk dokumen.');
+      }
+      if (!MIME_EXT[contentType].includes(ext)) {
+        return fail(res, 400, 'Ekstensi berkas tidak cocok dengan tipe yang dinyatakan.');
+      }
+      if (buffer.length > MAX_BYTES) return fail(res, 413, 'Ukuran dokumen melebihi batas 3 MB.');
+      if (!magicOk(buffer, contentType)) return fail(res, 400, 'Isi berkas tidak sesuai dengan tipe yang dinyatakan.');
+    }
 
     const folder = slugify(clean(b.folder || 'umum', 60));
+    const safeImageExt = looksImage ? 'jpg' : ext;
     let bucket;
     let path;
     if (scope === 'public') {
+      // Dokumen Pusat Download (folder dokumen*) hanya PDF dan dari petugas berizin documents.manage/settings.manage.
+      if (folder.startsWith('dokumen')) {
+        if (safeImageExt !== 'pdf' || !can(ctx, ['documents.manage', 'settings.manage'])) {
+          return fail(res, 403, 'Dokumen pusat unduhan hanya berformat PDF dan dikelola petugas berizin.');
+        }
+      }
       bucket = folder.startsWith('dokumen') ? 'public-documents' : folder.startsWith('berita') ? 'public-news-media' : 'public-school-assets';
-      path = `${folder}/${Date.now()}-${randomCode('', 8).toLowerCase()}.${ext}`;
+      path = `${folder}/${Date.now()}-${randomCode('', 8).toLowerCase()}.${safeImageExt}`;
     } else {
+      // Berkas formulir (SPMB, pengaduan, dll.) disimpan PRIVAT; dibuka petugas via tautan bertanda tangan.
       bucket = PRIVATE_BUCKET;
-      path = `forms/${Date.now()}-${randomCode('', 10).toLowerCase()}.${ext}`;
+      path = `forms/${Date.now()}-${randomCode('', 10).toLowerCase()}.${safeImageExt}`;
     }
-    const { error: upErr } = await supabase.storage.from(bucket).upload(path, buffer, { contentType, upsert: false });
+    const { error: upErr } = await supabase.storage.from(bucket).upload(path, buffer, {
+      contentType: looksImage ? 'image/jpeg' : contentType, upsert: false,
+    });
     if (upErr) throw upErr;
     const { data: pub } = supabase.storage.from(bucket).getPublicUrl(path);
     const url = scope === 'public' ? pub.publicUrl : null;
 
     if (scope === 'public' && ctx) {
       await supabase.from('media_files').insert({
-        file_name: fileName, url, path, mime_type: contentType, size_bytes: buffer.length, folder,
+        file_name: fileName, url, path, mime_type: looksImage ? 'image/jpeg' : contentType,
+        size_bytes: buffer.length, folder,
         alt_text: clean(b.altText || '', 200), category: clean(b.category || folder, 60), uploaded_by: ctx.user.email,
       });
     }

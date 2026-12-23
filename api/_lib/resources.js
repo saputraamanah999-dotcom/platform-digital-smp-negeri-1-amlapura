@@ -26,7 +26,7 @@ export const RESOURCES = {
   osis_officials: {
     table: 'osis_officials', perm: 'profile.manage',
     cols: { position: T.text, name: T.text, class_name: T.text, photo_url: T.text, period: T.text, sort_order: T.int, is_published: T.bool },
-    req: ['name'], search: ['name', 'position'], order: 'sort_order', asc: true, publishCol: 'is_published',
+    req: ['name'], search: ['name', 'position'], order: 'serial_no', asc: true, publishCol: 'is_published',
   },
   book_digital: {
     table: 'book_digital', perm: 'library.manage',
@@ -119,7 +119,7 @@ export const RESOURCES = {
   student_points: { table: 'student_points', perm: 'academics.manage', cols: { student_id: T.int, type: T.text, title: T.text, points: T.int, date: T.text, note: T.text }, req: ['student_id', 'title'], search: ['title', 'note'], order: 'date' },
   permission_requests: { table: 'permission_requests', perm: 'academics.manage', statusCol: 'status', statuses: ['pending', 'approved', 'rejected'], cols: { status: T.text, review_note: T.text }, req: [], search: ['reason', 'type'], order: 'created_at' },
   letter_requests: { table: 'letter_requests', perm: 'services_queue.manage', statusCol: 'status', statuses: ['submitted', 'processing', 'ready', 'rejected'], cols: { status: T.text, notes: T.text, result_url: T.text }, req: [], search: ['request_code', 'applicant_name', 'letter_type'], order: 'created_at' },
-  site_settings: { table: 'site_settings', perm: 'settings.manage', cols: { value: T.text, label: T.text, description: T.text, group_name: T.text }, req: [], search: ['key', 'label', 'value'], order: 'id', asc: true },
+  site_settings: { table: 'site_settings', perm: 'settings.manage', cols: { key: T.text, value: T.text, label: T.text, description: T.text, group_name: T.text }, req: ['key'], search: ['key', 'label', 'value'], order: 'id', asc: true },
   media_files: { table: 'media_files', perm: 'media.manage', cols: { alt_text: T.text, caption: T.text, category: T.text, folder: T.text }, req: [], search: ['file_name', 'alt_text', 'folder'], order: 'created_at' },
 };
 
