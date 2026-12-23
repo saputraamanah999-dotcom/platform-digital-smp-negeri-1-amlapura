@@ -942,7 +942,7 @@ export default function PortalHome() {
       <Seo title="Portal Warga Sekolah — SMP Negeri 1 Amlapura" noindex />
       {/* Salam dasbor sesuai waktu WITA + pintasan sesuai hak akses */}
       <div className="relative overflow-hidden rounded-3xl bg-navy p-6 text-white sm:p-8">
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(520px_240px_at_85%_0%,rgba(232,185,35,0.3),transparent_60%)]" aria-hidden="true" />
+
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-gold">Waktu Indonesia Tengah · {new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Makassar' }).format(new Date())}</p>
