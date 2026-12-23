@@ -3,10 +3,13 @@
 // POST   { resource, action: 'create'|'bulk'|'reorder', ... }
 // PUT    { resource, id, ...fields }
 // DELETE { resource, id }  or { resource, action:'bulk', ids:[...] }
+// Rilis 5.0: POST {action:'update'|'delete'} juga diterima (dipetakan ke PUT/DELETE)
+// agar halaman admin baru dapat memakai satu bentuk panggilan yang konsisten.
 import supabase from './db-client.js';
 import { getAuth, can } from './_lib/auth.js';
 import { RESOURCES, READONLY, UPDATED_AT_TABLES } from './_lib/resources.js';
 import { setCors, clean, sanitizeHtml, slugify, writeAudit, isSafeUrl, fail } from './_lib/http.js';
+import { broadcastChange } from './_lib/broadcast.js';
 
 function coerce(type, value) {
   if (value === undefined) return undefined;
@@ -127,6 +130,14 @@ export default async function handler(req, res) {
     if (req.method === 'POST') {
       const action = req.body?.action || 'create';
 
+      // Kompatibilitas klien admin baru (Rilis 5.0): pembaruan & hapus dikirim
+      // sebagai POST {action:'update'|'delete', id/ids, ...} — dipetakan ke
+      // logika PUT/DELETE yang sama agar validasi izin tetap berlaku.
+      if (action === 'update' || action === 'delete') {
+        req.method = action === 'update' ? 'PUT' : 'DELETE';
+        return handler(req, res);
+      }
+
       if (action === 'bulk') {
         const ids = Array.isArray(req.body.ids) ? req.body.ids : [];
         if (!ids.length) return fail(res, 400, 'Tidak ada data yang dipilih.');
@@ -135,6 +146,7 @@ export default async function handler(req, res) {
           const { error } = await supabase.from(def.table).delete().in('id', ids);
           if (error) throw error;
           await writeAudit(supabase, ctx, 'bulk_delete', resource, null, { ids });
+          for (const id of ids) broadcastChange(resource, id);
           return res.status(200).json({ ok: true, affected: ids.length });
         }
         if (def.publishPerm && !can(ctx, def.publishPerm)) return fail(res, 403, 'Anda tidak memiliki izin untuk aksi massal ini.');
@@ -153,6 +165,7 @@ export default async function handler(req, res) {
         const { error } = await supabase.from(def.table).update(patch).in('id', ids);
         if (error) throw error;
         await writeAudit(supabase, ctx, `bulk_${op}`, resource, null, { ids });
+        for (const id of ids) broadcastChange(resource, id);
         return res.status(200).json({ ok: true, affected: ids.length });
       }
 
@@ -183,6 +196,7 @@ export default async function handler(req, res) {
           else inserted.push(data.id);
         }
         await writeAudit(supabase, ctx, 'import', resource, null, { inserted: inserted.length, failed: failed.length });
+        for (const id of inserted) broadcastChange(resource, id);
         return res.status(200).json({ ok: true, inserted: inserted.length, failed });
       }
 
@@ -217,6 +231,7 @@ export default async function handler(req, res) {
         await supabase.from('content_revisions').insert({ resource, resource_id: data.id, title: data.title || '', body: data.body || '', snapshot: data, edited_by: ctx.user.email });
       }
       await writeAudit(supabase, ctx, 'create', resource, data.id, { title: data.title || data.name || data.label || null });
+      broadcastChange(resource, data.id);
       return res.status(201).json({ data });
     }
 
@@ -250,6 +265,7 @@ export default async function handler(req, res) {
       const { data, error } = await supabase.from(def.table).update(payload).eq('id', id).select('*').single();
       if (error) throw error;
       await writeAudit(supabase, ctx, 'update', resource, id, { fields: Object.keys(payload), title: data.title || data.name || data.label || null });
+      broadcastChange(resource, id);
       return res.status(200).json({ data });
     }
 
@@ -266,6 +282,7 @@ export default async function handler(req, res) {
       const { error } = await supabase.from(def.table).delete().in('id', ids);
       if (error) throw error;
       await writeAudit(supabase, ctx, 'delete', resource, ids.join(','), { ids });
+      for (const id of ids) broadcastChange(resource, id);
       return res.status(200).json({ ok: true });
     }
 

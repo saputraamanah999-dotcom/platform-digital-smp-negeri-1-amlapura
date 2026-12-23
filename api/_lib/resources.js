@@ -121,6 +121,45 @@ export const RESOURCES = {
   letter_requests: { table: 'letter_requests', perm: 'services_queue.manage', statusCol: 'status', statuses: ['submitted', 'processing', 'ready', 'rejected'], cols: { status: T.text, notes: T.text, result_url: T.text }, req: [], search: ['request_code', 'applicant_name', 'letter_type'], order: 'created_at' },
   site_settings: { table: 'site_settings', perm: 'settings.manage', cols: { key: T.text, value: T.text, label: T.text, description: T.text, group_name: T.text }, req: ['key'], search: ['key', 'label', 'value'], order: 'id', asc: true },
   media_files: { table: 'media_files', perm: 'media.manage', cols: { alt_text: T.text, caption: T.text, category: T.text, folder: T.text }, req: [], search: ['file_name', 'alt_text', 'folder'], order: 'created_at' },
+
+  // ===== Rilis 5.0 — fitur baru (Prompt Induk §7) =====
+  site_reviews: { table: 'site_reviews', perm: 'services_queue.manage', cols: { name: T.text, role_label: T.text, rating: T.int, comment: T.text, status: T.text }, req: [], search: ['name', 'comment'], order: 'created_at', statusCol: 'status', statuses: ['pending', 'published', 'rejected'], publicUrl: () => '/ulasan' },
+  polls: {
+    table: 'polls', perm: 'services_queue.manage',
+    cols: { question: T.text, description: T.text, status: T.text, start_date: T.date, end_date: T.date, target: T.text, is_published: T.bool },
+    req: ['question'], search: ['question'], order: 'created_at', statusCol: 'status', statuses: ['draft', 'open', 'closed'], publicUrl: () => '/#jajak-pendapat',
+  },
+  poll_options: { table: 'poll_options', perm: 'services_queue.manage', cols: { poll_id: T.int, label: T.text, sort_order: T.int }, req: ['poll_id', 'label'], search: ['label'], order: 'sort_order', asc: true },
+  comments: { table: 'comments', perm: 'services_queue.manage', cols: { status: T.text }, req: [], search: ['author_name', 'body'], order: 'created_at', statusCol: 'status', statuses: ['pending', 'published', 'rejected', 'flagged'] },
+  lost_items: {
+    table: 'lost_items', perm: 'services_queue.manage',
+    cols: { title: T.text, description: T.text, photo_url: T.text, location: T.text, status: T.text, item_date: T.date, reporter_name: T.text, reporter_contact: T.text, claimed_by: T.text, is_published: T.bool },
+    req: ['title'], search: ['title', 'location', 'reporter_name'], order: 'created_at', statusCol: 'status', statuses: ['lost', 'found', 'returned', 'closed'], publicUrl: () => '/barang-hilang',
+  },
+  alumni: {
+    table: 'alumni', perm: 'services_queue.manage',
+    cols: { full_name: T.text, graduation_year: T.text, class_name: T.text, education: T.text, occupation: T.text, email: T.text, phone: T.text, photo_url: T.text, story: T.text, status: T.text, consent: T.bool, is_public: T.bool },
+    req: ['full_name'], search: ['full_name', 'graduation_year', 'occupation'], order: 'created_at', statusCol: 'status', statuses: ['pending', 'verified', 'rejected'], publicUrl: () => '/alumni',
+  },
+  extracurricular_members: {
+    table: 'extracurricular_members', perm: 'academics.manage',
+    cols: { program_id: T.int, student_name: T.text, class_name: T.text, status: T.text, notes: T.text },
+    req: ['program_id', 'student_name'], search: ['student_name', 'class_name'], order: 'created_at', statusCol: 'status', statuses: ['pending', 'active', 'left'],
+  },
+  activity_logs: {
+    table: 'activity_logs', perm: 'academics.manage',
+    cols: { program_id: T.int, member_id: T.int, date: T.date, activity: T.text, attendees: T.int, coach_name: T.text, note: T.text },
+    req: ['program_id', 'date', 'activity'], search: ['activity', 'coach_name'], order: 'date',
+  },
+  counseling_slots: {
+    table: 'counseling_slots', perm: 'services_queue.manage',
+    cols: { date: T.date, start_time: T.text, end_time: T.text, counselor_name: T.text, location: T.text, is_open: T.bool, notes: T.text },
+    req: ['date', 'start_time'], search: ['counselor_name', 'location'], order: 'date',
+  },
+  counseling_bookings: {
+    table: 'counseling_bookings', perm: 'services_queue.manage',
+    cols: { status: T.text, notes: T.text }, req: [], search: ['requester_name', 'topic'], order: 'created_at', statusCol: 'status', statuses: ['pending', 'confirmed', 'done', 'cancelled'],
+  },
 };
 
 export const READONLY = {
@@ -131,6 +170,9 @@ export const READONLY = {
   complaint_messages: { table: 'complaint_messages', perm: 'services_queue.manage', search: ['message'], order: 'created_at', asc: true },
   satisfaction_surveys: { table: 'satisfaction_surveys', perm: 'services_queue.manage', search: ['service_type', 'comment'], order: 'created_at' },
   ppdb_documents: { table: 'ppdb_documents', perm: 'admissions.manage', search: ['doc_type', 'file_name'], order: 'created_at', asc: true },
+  push_subscriptions: { table: 'push_subscriptions', perm: 'settings.manage', search: ['user_agent'], order: 'created_at' },
+  poll_votes: { table: 'poll_votes', perm: 'services_queue.manage', search: ['device_hash'], order: 'created_at' },
+  reactions: { table: 'reactions', perm: 'services_queue.manage', search: ['kind'], order: 'created_at' },
 };
 
-export const UPDATED_AT_TABLES = new Set(['pages', 'news', 'complaints', 'ppdb_registrations', 'information_requests', 'site_settings', 'banners', 'permission_requests', 'letter_requests']);
+export const UPDATED_AT_TABLES = new Set(['pages', 'news', 'complaints', 'ppdb_registrations', 'information_requests', 'site_settings', 'banners', 'permission_requests', 'letter_requests', 'site_reviews', 'polls', 'lost_items', 'alumni', 'extracurricular_members', 'activity_logs', 'counseling_slots', 'counseling_bookings']);
