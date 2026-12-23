@@ -53,7 +53,7 @@ export function LibraryPage() {
     <>
       <Seo title="Perpustakaan — SMP Negeri 1 Amlapura" description="Katalog koleksi buku perpustakaan SMP Negeri 1 Amlapura. Telusuri judul, penulis, kategori, dan ketersediaan." />
       <section className="relative isolate overflow-hidden bg-navy text-white">
-        <div className="absolute inset-0 bg-[radial-gradient(800px_380px_at_88%_-10%,rgba(201,162,75,0.26),transparent_62%),linear-gradient(115deg,#0A1D36_0%,#12305A_46%,#1B4478_100%)]" aria-hidden="true" />
+        <div className="absolute inset-0 bg-[linear-gradient(115deg,#0A1D36_0%,#12305A_46%,#1B4478_100%)]" aria-hidden="true" />
         <div className="hero-ornament pointer-events-none absolute inset-y-0 right-0 hidden w-[40%] opacity-70 sm:block" aria-hidden="true" />
         <div className="container-school relative py-10 sm:py-14">
           <div className="text-white/70"><Breadcrumbs items={[{ label: 'Beranda', to: '/' }, { label: 'Perpustakaan' }]} /></div>

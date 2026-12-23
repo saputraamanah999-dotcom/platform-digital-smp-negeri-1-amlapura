@@ -20,7 +20,7 @@ function AuthShell({ children, title, subtitle }: { children: React.ReactNode; t
   return (
     <div className="grid min-h-screen lg:grid-cols-[1.05fr_1fr]">
       <aside className="relative hidden overflow-hidden bg-navy p-10 text-white lg:flex lg:flex-col lg:justify-between">
-        <div className="absolute inset-0 bg-[radial-gradient(700px_360px_at_85%_0%,rgba(200,169,91,0.22),transparent_60%),linear-gradient(150deg,#0A1D36_0%,#102B50_50%,#153B68_100%)]" />
+        <div className="absolute inset-0 bg-[linear-gradient(150deg,#0A1D36_0%,#102B50_50%,#153B68_100%)]" />
         <div className="absolute inset-x-0 bottom-0 h-40 opacity-[0.12]" aria-hidden="true" style={{ backgroundImage: 'repeating-linear-gradient(135deg, #fff 0 2px, transparent 2px 18px)' }} />
         <div className="relative flex items-center gap-3">
           <SiteLogo className="h-14 w-14 rounded-2xl bg-white/10 p-1" />
