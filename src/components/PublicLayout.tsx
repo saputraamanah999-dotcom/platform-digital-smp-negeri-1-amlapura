@@ -10,6 +10,7 @@ import SiteControls from './SiteControls';
 import { Avatar, Button, cn, Input, Modal } from './ui';
 import { startSession, track } from '../lib/analytics';
 import { getSocialLinks, schoolCoords, directionsUrl } from '../lib/social';
+import ScrollFx from './ScrollFx';
 
 const navCls = (active: boolean) =>
   cn('inline-flex items-center gap-1 whitespace-nowrap rounded-xl px-2 py-2 text-[13px] font-semibold transition-colors 2xl:px-2.5', active ? 'bg-softblue text-navy' : 'text-slate-600 hover:bg-softblue/70 hover:text-navy');
@@ -132,6 +133,7 @@ export default function PublicLayout() {
 
   return (
     <div className="flex min-h-screen flex-col">
+      <ScrollFx />
       {/* Pemberitahuan gagal muat pengaturan + tombol Coba lagi (bukan skeleton terus-menerus) */}
       {settingsError && (
         <div role="alert" className="flex flex-wrap items-center justify-center gap-3 bg-rose/10 px-4 py-2 text-center text-[12.5px] font-semibold text-rose">
@@ -141,15 +143,15 @@ export default function PublicLayout() {
       )}
 
       {/* Utility strip */}
-      <div className="hidden bg-navy-deep text-white/70 sm:block">
-        <div className="container-school flex h-9 items-center justify-between text-[11.5px] font-medium">
+      <div className="hidden bg-navy-deep text-white/80 sm:block">
+        <div className="container-school flex h-9 items-center justify-between text-[12px] font-medium">
           <span className="inline-flex items-center gap-2">
             <span className="h-1.5 w-1.5 rounded-full bg-gold" /> Situs resmi {settings.school_name || 'SMP NEGERI 1 AMLAPURA'}
           </span>
           <div className="flex items-center gap-5">
             {socials.map((s) => (
               <a key={s.key} href={s.url} target="_blank" rel="noopener noreferrer" aria-label={s.aria} title={s.label} className="transition-colors hover:text-white">
-                <Icon name={s.icon} className="h-3.5 w-3.5" />
+                <Icon name={s.icon} className="h-4 w-4" />
               </a>
             ))}
             <Link to="/data-sekolah" className="transition-colors hover:text-white">Data Sekolah</Link>
@@ -171,7 +173,7 @@ export default function PublicLayout() {
             <SiteLogo className="h-10 w-10 sm:h-11 sm:w-11" />
             <span className="min-w-0 leading-[1.12]">
               <span className="block break-words text-[13px] font-extrabold tracking-tight text-navy sm:text-[15.5px] xl:text-[16px]">{settings.school_name || 'SMP NEGERI 1 AMLAPURA'}</span>
-              <span className="mt-0.5 block truncate text-[9.5px] font-bold uppercase tracking-[0.14em] text-academic sm:text-[10px]">{settings.motto ? `Portal Resmi · ${settings.motto}` : 'Portal Resmi Sekolah'}</span>
+              <span className="mt-0.5 block truncate text-[10.5px] font-bold uppercase tracking-[0.14em] text-academic sm:text-[11.5px]">{settings.motto ? `Portal Resmi · ${settings.motto}` : 'Portal Resmi Sekolah'}</span>
             </span>
           </Link>
 
@@ -251,10 +253,14 @@ export default function PublicLayout() {
               </ul>
 
               <div className="mt-5 rounded-2xl border border-line bg-mist/60 p-2">
-                <p className="px-3 pb-1 pt-2 text-[10.5px] font-bold uppercase tracking-[0.16em] text-academic">Tautan Cepat</p>
+                <p className="px-3 pb-1 pt-2 text-[12px] font-bold uppercase tracking-[0.16em] text-academic">Tautan Cepat</p>
                 <ul className="space-y-0.5">
                   {[
                     { to: '/data-sekolah', icon: 'database', label: 'Data Sekolah' },
+                    { to: '/kalender', icon: 'calendar-days', label: 'Kalender Kegiatan' },
+                    { to: '/ulasan', icon: 'star', label: 'Ulasan & Bintang' },
+                    { to: '/alumni', icon: 'graduation-cap', label: 'Direktori Alumni' },
+                    { to: '/barang-hilang', icon: 'inbox', label: 'Barang Hilang & Temuan' },
                     { to: '/informasi/ppid', icon: 'file-search', label: 'PPID' },
                     { to: '/informasi/pengaduan', icon: 'message-square-warning', label: 'Pengaduan' },
                     { to: '/kontak', icon: 'mail', label: 'Kontak' },
@@ -332,7 +338,6 @@ export default function PublicLayout() {
 
       {/* Footer — dikelompokkan: Identitas, Profil, Informasi, Layanan, Kontak. Di HP: 2 kolom. */}
       <footer className="relative overflow-hidden bg-navy-deep text-white/70">
-        <div className="absolute inset-0 bg-[radial-gradient(700px_300px_at_10%_0%,rgba(200,169,91,0.16),transparent_60%),radial-gradient(700px_400px_at_95%_100%,rgba(36,85,138,0.5),transparent_60%)]" />
         <div className="container-school relative pb-28 pt-14 md:pb-14">
           <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.25fr_0.72fr_0.72fr_0.72fr_1.05fr]">
             {/* Identitas */}
@@ -383,6 +388,10 @@ export default function PublicLayout() {
                 <li><Link to="/spmb" className="hover:text-white">SPMB / PPDB</Link></li>
                 <li><Link to="/perpustakaan" className="hover:text-white">Perpustakaan</Link></li>
                 <li><Link to="/informasi/download" className="hover:text-white">Download Center</Link></li>
+                <li><Link to="/kalender" className="hover:text-white">Kalender Kegiatan</Link></li>
+                <li><Link to="/ulasan" className="hover:text-white">Ulasan & Bintang</Link></li>
+                <li><Link to="/alumni" className="hover:text-white">Direktori Alumni</Link></li>
+                <li><Link to="/barang-hilang" className="hover:text-white">Barang Hilang & Temuan</Link></li>
                 <li><Link to="/informasi/pengaduan" className="hover:text-white">Pengaduan</Link></li>
                 <li><Link to="/informasi/ppid" className="hover:text-white">PPID</Link></li>
               </ul>
