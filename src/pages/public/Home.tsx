@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Seo from '../../components/Seo';
 import Icon from '../../components/Icon';
@@ -14,6 +14,10 @@ import { buildIcs, fmtDate, stripHtml } from '../../lib/format';
 import { publicText } from '../../lib/publicText';
 import { track } from '../../lib/analytics';
 import { DAPODIK_META, HERO_TEXT, SCHOOL_FACILITIES, SCHOOL_PROFILE, SCHOOL_STATS, WHY_CHOOSE_TEXT } from '../../data/dapodik';
+import { directionsUrl, schoolCoords } from '../../lib/social';
+
+// Peta dimuat terpisah (code-split) agar halaman utama tetap ringan.
+const LazySchoolMap = lazy(() => import('../../components/SchoolMap'));
 
 const DEFAULT_QUICK_LINKS = [
   { label: 'SPMB', desc: 'Penerimaan murid baru', icon: 'clipboard-list', url: '/spmb' },
@@ -289,6 +293,7 @@ export default function Home() {
   const [libQ, setLibQ] = useState('');
 
   const settings = useMemo(() => ({ ...(data?.settings || {}), ...siteSettings }), [data, siteSettings]);
+  const coords = useMemo(() => schoolCoords(settings), [settings]);
   const sections = useMemo(() => {
     const arr = parseJson<any[]>(settings.home_sections, []);
     const map: Record<string, any> = {};
@@ -962,7 +967,7 @@ export default function Home() {
                 <div className="relative mt-6 flex flex-wrap gap-2.5">
                   {settings.phone && <a href={`tel:${settings.phone.replace(/[^\d+]/g, '')}`} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-gold px-4 text-[13.5px] font-bold text-navy transition-colors hover:brightness-105"><Icon name="phone" className="h-4 w-4" /> Telepon</a>}
                   {settings.email && <a href={`mailto:${settings.email}`} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-4 text-[13.5px] font-bold text-navy transition-colors hover:bg-white/90"><Icon name="mail" className="h-4 w-4" /> Kirim Email</a>}
-                  <a href={`https://www.google.com/maps/dir/?api=1&destination=${SCHOOL_PROFILE.lat},${SCHOOL_PROFILE.lng}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/30 px-4 text-[13.5px] font-bold text-white transition-colors hover:bg-white/10"><Icon name="navigation" className="h-4 w-4" /> Petunjuk Arah</a>
+                  <a href={directionsUrl(coords.lat, coords.lng)} target="_blank" rel="noopener noreferrer" aria-label="Buka petunjuk arah ke sekolah di Google Maps (tab baru)" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/30 px-4 text-[13.5px] font-bold text-white transition-colors hover:bg-white/10"><Icon name="navigation" className="h-4 w-4" /> Petunjuk Arah</a>
                   {settings.whatsapp && <a href={`https://wa.me/${settings.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/30 px-4 text-[13.5px] font-bold text-white transition-colors hover:bg-white/10"><Icon name="message-circle" className="h-4 w-4" /> WhatsApp</a>}
                   <LinkButton to="/kontak" variant="ghost" size="md" className="text-white hover:bg-white/10"><Icon name="send" className="h-4 w-4" /> Kirim Pesan</LinkButton>
                   <LinkButton to="/informasi/buku-tamu" variant="ghost" size="md" className="text-white hover:bg-white/10">Isi Buku Tamu</LinkButton>
@@ -978,19 +983,11 @@ export default function Home() {
                   </ul>
                 )}
               </div>
-              <div className="min-h-[260px] bg-navy-deep/60">
-                {settings.map_embed_url ? (
-                  <iframe src={settings.map_embed_url} title="Peta lokasi sekolah" className="h-full min-h-[260px] w-full" loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
-                ) : (
-                  /* Peta dari koordinat resmi Dapodik (Dapodik menandai peta gagal tampil, titik dicocokkan dengan alamat). */
-                  <iframe
-                    title="Peta lokasi SMP Negeri 1 Amlapura"
-                    src={`https://maps.google.com/maps?q=${SCHOOL_PROFILE.lat},${SCHOOL_PROFILE.lng}&z=16&output=embed`}
-                    className="h-full min-h-[260px] w-full"
-                    loading="lazy"
-                    referrerPolicy="no-referrer-when-downgrade"
-                  />
-                )}
+              <div className="min-h-[300px] bg-navy-deep/60">
+                {/* Peta Leaflet + OpenStreetMap dengan koordinat dari menu Brand (awal: Dapodik). */}
+                <Suspense fallback={<div className="grid h-full min-h-[300px] place-items-center text-sm text-white/60">Memuat peta…</div>}>
+                  <LazySchoolMap lat={coords.lat} lng={coords.lng} name={settings.school_name || 'SMP Negeri 1 Amlapura'} height="100%" />
+                </Suspense>
               </div>
             </div>
           </div>
