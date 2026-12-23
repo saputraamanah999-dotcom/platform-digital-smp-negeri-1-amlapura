@@ -32,6 +32,8 @@ function applyBrandColor(color: string) {
   document.head.appendChild(style);
 }
 
+const LOAD_MS = 60000; // polling cadangan pengaturan situs (Prompt Induk §5)
+
 export function SiteProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<Record<string, string>>({});
   const [menus, setMenus] = useState<MenuItem[]>([]);
@@ -40,16 +42,13 @@ export function SiteProvider({ children }: { children: ReactNode }) {
   const [settingsError, setSettingsError] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
 
-  useEffect(() => {
-    let alive = true;
-    setLoading(true);
-    setSettingsError(null);
-    Promise.all([
-      get<{ data: Record<string, string> }>('/api/content?resource=site_settings'),
-      get<{ data: MenuItem[] }>('/api/content?resource=navigation_menus').catch(() => ({ data: [] })),
-      get<{ data: Banner[] }>('/api/content?resource=banners').catch(() => ({ data: [] })),
-    ]).then(([s, m, b]) => {
-      if (!alive) return;
+  const load = useCallback(async () => {
+    try {
+      const [s, m, b] = await Promise.all([
+        get<{ data: Record<string, string> }>('/api/content?resource=site_settings'),
+        get<{ data: MenuItem[] }>('/api/content?resource=navigation_menus').catch(() => ({ data: [] as MenuItem[] })),
+        get<{ data: Banner[] }>('/api/content?resource=banners').catch(() => ({ data: [] as Banner[] })),
+      ]);
       setSettings(s.data || {});
       // Favicon + ikon aplikasi mengikuti logo resmi yang diunggah di menu Brand.
       const settingsMap = (s.data || {}) as Record<string, string>;
@@ -63,18 +62,46 @@ export function SiteProvider({ children }: { children: ReactNode }) {
       applyBrandColor((settingsMap.brand_primary_color || '').trim());
       setMenus(m.data || []);
       setBanners(b.data || []);
-      setLoading(false);
-    }).catch(() => {
-      if (!alive) return;
+      setSettingsError(null);
+    } catch {
       setSettingsError('Gagal memuat pengaturan situs. Periksa koneksi internet.');
+    } finally {
       setLoading(false);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [tick]);
+    }
+  }, []);
 
-  const refresh = useCallback(() => setTick((t) => t + 1), []);
+  // Muat awal + polling cadangan setiap 60 detik.
+  useEffect(() => {
+    let alive = true;
+    setLoading(true);
+    load().then(() => { if (alive) setLoading(false); });
+    const timer = window.setInterval(() => { if (alive && document.visibilityState === 'visible') load(); }, LOAD_MS);
+    return () => { alive = false; window.clearInterval(timer); };
+  }, [load]);
+
+  // Realtime: server mengirim sinyal "resource X berubah" lewat broadcast
+  // (Prompt Induk §5). Klien memuat ulang lewat API, bukan akses langsung.
+  useEffect(() => {
+    let unsub: (() => void) | undefined;
+    let cancelled = false;
+    (async () => {
+      try {
+        const mod = await import('../lib/supabase');
+        const supabase = (mod as { default: import('@supabase/supabase-js').SupabaseClient }).default;
+        if (cancelled || !supabase) return;
+        const channel = supabase.channel('site-updates', { config: { broadcast: { self: false } } });
+        channel.on('broadcast', { event: 'resource' }, ({ payload }: { payload: { resource?: string } }) => {
+          const r = payload?.resource || '';
+          if (['site_settings', 'navigation_menus', 'banners', 'announcements', 'hero_slides'].includes(r)) load();
+        });
+        channel.subscribe((status) => { if (status === 'CHANNEL_ERROR') unsub?.(); });
+        unsub = () => { void supabase.removeChannel(channel); };
+      } catch { /* realtime bersifat bonus; polling tetap berjalan */ }
+    })();
+    return () => { cancelled = true; unsub?.(); };
+  }, [load]);
+
+  const refresh = useCallback(() => { void load(); }, [load]);
   const value = useMemo(() => ({ settings, menus, banners, loading, settingsError, refresh }), [settings, menus, banners, loading, settingsError, refresh]);
   return <SiteContext.Provider value={value}>{children}</SiteContext.Provider>;
 }
