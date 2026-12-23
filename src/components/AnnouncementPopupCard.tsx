@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import Icon from './Icon';
 import RichText from './RichText';
+import SiteLogo from './SiteLogo';
 import { cn } from './ui';
 import { track } from '../lib/analytics';
 import type { BannerItem } from './AnnouncementCenter';
@@ -53,7 +54,7 @@ export default function AnnouncementPopupCard({ item, onClose, onDismissForever,
         </div>
       ) : (
         <div className={cn('relative flex shrink-0 items-center gap-3 bg-gradient-to-r px-5 py-3.5 sm:px-6', pal.popup)}>
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white/15"><Icon name="megaphone" className="h-5 w-5" /></span>
+          <SiteLogo className="h-10 w-10 rounded-xl bg-white/10 p-0.5" alt="Logo sekolah di popup pengumuman" />
           <p className="min-w-0 flex-1 text-[11px] font-bold uppercase tracking-[0.16em] opacity-80">Pengumuman Sekolah</p>
           {!preview && (
             <button type="button" onClick={onClose} aria-label="Tutup pengumuman" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/15 transition-colors hover:bg-white/25">
