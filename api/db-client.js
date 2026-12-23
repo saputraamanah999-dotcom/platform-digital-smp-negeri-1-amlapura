@@ -2,7 +2,7 @@
 // Nama variabel didukung: SUPABASE_SECRET_KEY (kunci baru sb_secret_…)
 // dan SUPABASE_SERVICE_ROLE_KEY (nama lama) sebagai cadangan.
 import { createClient } from '@supabase/supabase-js';
-import { triggerRestore } from './db-wake.js';
+import { triggerRestore } from './_lib/db-wake.js';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
 const secret =
