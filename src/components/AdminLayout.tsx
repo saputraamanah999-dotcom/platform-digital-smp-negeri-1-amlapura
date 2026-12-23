@@ -86,6 +86,7 @@ export const ADMIN_NAV: NavGroup[] = [
   { title: 'Sistem', items: [
     { label: 'Pengguna', to: '/admin/users', icon: 'user-plus', perm: 'users.manage' },
     { label: 'Role & Permission', to: '/admin/roles', icon: 'key', perm: 'roles.manage' },
+    { label: 'Brand Sekolah', to: '/admin/brand', icon: 'palette', perm: 'settings.manage' },
     { label: 'Pengaturan Situs', to: '/admin/settings', icon: 'settings', perm: 'settings.manage' },
     { label: 'Backup & Ekspor', to: '/admin/backup', icon: 'database', perm: 'settings.manage' },
     { label: 'Audit Log', to: '/admin/audit', icon: 'shield-check', perm: 'audit.view' },
