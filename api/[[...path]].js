@@ -12,6 +12,7 @@ import supabase from './db-client.js';
 import { triggerRestore } from './_lib/db-wake.js';
 import { getAuth, can, ALL_ROLES } from './_lib/auth.js';
 import { setCors, clean, parseUA, getIp, rateLimit, writeAudit, fail } from './_lib/http.js';
+import { reviewsHandler, pollsHandler, commentsHandler, reactionsHandler, lostItemsHandler, alumniHandler, pushHandler, completenessHandler } from './_lib/features.js';
 
 /* --------------------------------- db-wake -------------------------------- */
 function dbWakeHandler(req, res) {
@@ -157,7 +158,7 @@ async function searchHandler(req, res) {
 }
 
 /* --------------------------------- sitemap -------------------------------- */
-const SITEMAP_STATIC = ['/', '/profil', '/akademik', '/warga-sekolah', '/berita', '/galeri', '/informasi', '/informasi/pengumuman', '/informasi/pengaduan', '/informasi/layanan', '/informasi/faq', '/informasi/buku-tamu', '/informasi/ppid', '/informasi/download', '/informasi/tautan', '/informasi/live', '/spmb', '/perpustakaan', '/mading', '/mading/kirim', '/cari', '/kontak', '/kebijakan-privasi'];
+const SITEMAP_STATIC = ['/', '/profil', '/akademik', '/warga-sekolah', '/berita', '/galeri', '/informasi', '/informasi/pengumuman', '/informasi/pengaduan', '/informasi/layanan', '/informasi/faq', '/informasi/buku-tamu', '/informasi/ppid', '/informasi/download', '/informasi/tautan', '/informasi/live', '/spmb', '/perpustakaan', '/mading', '/mading/kirim', '/cari', '/ulasan', '/alumni', '/kalender', '/barang-hilang', '/kontak', '/kebijakan-privasi'];
 
 const sitemapEsc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -365,6 +366,31 @@ async function analyticsHandler(req, res) {
   }
 }
 
+
+
+/* ---------------------------------- hero ---------------------------------- */
+async function heroHandler(req, res) {
+  setCors(res);
+  try {
+    const [slides, settings] = await Promise.all([
+      supabase
+        .from('hero_slides')
+        .select('*')
+        .eq('is_published', true)
+        .order('sort_order', { ascending: true })
+        .limit(8),
+      supabase.from('site_settings').select('key,value'),
+    ]);
+    if (slides.error) throw slides.error;
+    const map = {};
+    for (const r of settings.data || []) if (!String(r.key).startsWith('x_')) map[r.key] = r.value;
+    return res.status(200).json({ slides: slides.data || [], settings: map, sections: map.home_sections || null });
+  } catch (err) {
+    console.error('hero API error:', err);
+    return res.status(500).json({ error: err.message || 'Terjadi kesalahan pada server.' });
+  }
+}
+
 /* ------------------------------- dispatcher ------------------------------- */
 const ROUTES = {
   me: meHandler,
@@ -373,6 +399,16 @@ const ROUTES = {
   sitemap: sitemapHandler,
   analytics: analyticsHandler,
   'db-wake': dbWakeHandler,
+  // Rilis 5.0 — fitur baru (Prompt Induk §7) via SATU gateway function
+  reviews: reviewsHandler,
+  polls: pollsHandler,
+  comments: commentsHandler,
+  reactions: reactionsHandler,
+  'lost-items': lostItemsHandler,
+  alumni: alumniHandler,
+  push: pushHandler,
+  completeness: completenessHandler,
+  hero: heroHandler,
 };
 
 export default async function handler(req, res) {
