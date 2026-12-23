@@ -26,7 +26,7 @@ export const RESOURCES = {
   osis_officials: {
     table: 'osis_officials', perm: 'profile.manage',
     cols: { position: T.text, name: T.text, class_name: T.text, photo_url: T.text, period: T.text, sort_order: T.int, is_published: T.bool },
-    req: ['name'], search: ['name', 'position'], order: 'serial_no', asc: true, publishCol: 'is_published',
+    req: ['name'], search: ['name', 'position'], order: 'sort_order', asc: true, publishCol: 'is_published',
   },
   book_digital: {
     table: 'book_digital', perm: 'library.manage',
