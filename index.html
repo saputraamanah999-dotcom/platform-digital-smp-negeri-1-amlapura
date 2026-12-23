@@ -47,6 +47,24 @@ loadRrweb();
   <script data-arena-views="true">(function(){var isTop=false;try{isTop=window.self===window.top;}catch(e){}if(!isTop)return;window.__ARENA_META={generationId:"deepseek-v4-1-flash-1214",tournamentId:"c4d1bab8-b5ff-47b7-8e30-a8775230e2b7"};var payload={tournamentId:"c4d1bab8-b5ff-47b7-8e30-a8775230e2b7",modelId:"deepseek-v4-1-flash-1214"};try{var r=document.referrer;if(r){var u=new URL(r);payload.referrerDomain=u.hostname;}}catch(e){}try{var vid=null;try{vid=localStorage.getItem('arena_vid');}catch(e){}if(!vid){vid=typeof crypto!=="undefined"&&crypto.randomUUID?crypto.randomUUID():(Date.now().toString(36)+Math.random().toString(36).slice(2)).slice(0,32);try{localStorage.setItem('arena_vid',vid);}catch(e){}}if(vid)payload.viewerId=vid;}catch(e){}try{fetch("https://www.designarena.ai/api/agon/page-views",{"method":"POST","headers":{"Content-Type":"application/json"},"body":JSON.stringify(payload),"keepalive":true});}catch(e){}})();</script>
 </head>
   <body>
+    <!-- Boot loader: logo sekolah + cincin berputar. Dihilangkan React segera
+         setelah halaman siap; pengaman: maksimal 3 detik. -->
+    <div id="boot-loader" aria-hidden="true" style="position:fixed;inset:0;z-index:9999;display:grid;place-content:center;justify-items:center;gap:14px;background:#fff">
+      <div style="position:relative;width:132px;height:132px;display:grid;place-items:center">
+        <span style="position:absolute;width:132px;height:132px;border-radius:50%;border:4px solid transparent;border-top-color:#e8b923;border-right-color:#3ba7e0;animation:boot-putar 1s linear infinite"></span>
+        <img src="/logo-placeholder.svg" alt="Logo sekolah" width="88" height="88" style="width:88px;height:88px;object-fit:contain" />
+      </div>
+      <p style="font:600 14px/1.4 system-ui,sans-serif;color:#12355B">Memuat&hellip;</p>
+    </div>
+    <style>@keyframes boot-putar{to{transform:rotate(360deg)}}
+      @media (prefers-reduced-motion:reduce){#boot-loader span{animation:none}}</style>
+    <script>
+      // Pengaman: bila aplikasi gagal boot, loader tetap hilang setelah 3 detik.
+      window.setTimeout(function () {
+        var el = document.getElementById('boot-loader');
+        if (el && el.parentNode) el.parentNode.removeChild(el);
+      }, 3000);
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
       <script data-element-picker>/**
