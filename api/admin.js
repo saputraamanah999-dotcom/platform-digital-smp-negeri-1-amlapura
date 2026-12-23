@@ -233,6 +233,7 @@ export default async function handler(req, res) {
           return fail(res, 403, 'Pengaturan ini terkunci. Nama resmi sekolah dan watermark hanya dapat diubah oleh Super Admin melalui konfigurasi server.');
         }
         delete payload.is_locked;
+        delete payload.key; // kunci pengaturan immutable setelah dibuat agar referensi tidak rusak
       }
       delete payload.slug; // slug immutable after creation unless explicitly provided below
       if (req.body.slug !== undefined && 'slug' in def.cols) payload.slug = slugify(req.body.slug);
