@@ -47,6 +47,9 @@ export const ADMIN_NAV: NavGroup[] = [
     { label: 'Guru & Tendik', to: '/admin/people', icon: 'users', perm: 'profile.manage' },
     { label: 'Media Manager', to: '/admin/media', icon: 'folder', perm: 'media.manage' },
   ] },
+  { title: 'Komunitas', items: [
+    { label: 'Alumni', to: '/admin/community/alumni', icon: 'graduation-cap', perm: 'services_queue.manage' },
+  ] },
   { title: 'Layanan Publik', items: [
     { label: 'Pengaduan', to: '/admin/services/complaints', icon: 'message-square-warning', perm: 'services_queue.manage' },
     { label: 'Buku Tamu', to: '/admin/services/guestbook', icon: 'book-user', perm: 'services_queue.manage' },
@@ -56,6 +59,11 @@ export const ADMIN_NAV: NavGroup[] = [
     { label: 'Pesan Kontak', to: '/admin/services/contact', icon: 'mail', perm: 'services_queue.manage' },
     { label: 'Live Streaming', to: '/admin/services/live', icon: 'radio', perm: 'services_queue.manage' },
     { label: 'Pengajuan Surat', to: '/admin/services/letters', icon: 'file-text', perm: 'services_queue.manage' },
+    { label: 'Ulasan & Bintang', to: '/admin/services/reviews', icon: 'star', perm: 'services_queue.manage' },
+    { label: 'Komentar Berita', to: '/admin/services/comments', icon: 'message-square', perm: 'services_queue.manage' },
+    { label: 'Jajak Pendapat', to: '/admin/services/polls', icon: 'chart', perm: 'services_queue.manage' },
+    { label: 'Barang Hilang', to: '/admin/services/lost-items', icon: 'inbox', perm: 'services_queue.manage' },
+    { label: 'Konsultasi BK', to: '/admin/services/counseling', icon: 'clock', perm: 'services_queue.manage' },
     { label: 'Survei Kepuasan', to: '/admin/services/surveys', icon: 'star', perm: 'services_queue.manage' },
     { label: 'SPMB / PPDB', to: '/admin/admissions', icon: 'clipboard-list', perm: 'admissions.manage' },
   ] },
@@ -68,6 +76,8 @@ export const ADMIN_NAV: NavGroup[] = [
     { label: 'Wali & Siswa', to: '/admin/academics/guardians', icon: 'user-check', perm: 'academics.manage' },
     { label: 'Poin Siswa', to: '/admin/academics/points', icon: 'star', perm: 'academics.manage' },
     { label: 'Pengajuan Izin', to: '/admin/academics/permissions', icon: 'calendar-days', perm: 'academics.manage' },
+    { label: 'Buku Ekskul', to: '/admin/academics/excul', icon: 'trophy', perm: 'academics.manage' },
+    { label: 'Presensi Ekskul', to: '/admin/academics/excul-logs', icon: 'calendar-days', perm: 'academics.manage' },
   ] },
   { title: 'Perpustakaan', items: [
     { label: 'Katalog Buku', to: '/admin/library/books', icon: 'library', perm: 'library.manage' },
