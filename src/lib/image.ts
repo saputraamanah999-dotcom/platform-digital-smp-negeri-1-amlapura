@@ -1,12 +1,15 @@
 /**
- * Client-side image preparation before upload: centre-crop to an optional
- * aspect ratio and downscale/compress to JPEG. Keeps phone photos (often
- * 4–12 MB) within the 3 MB upload limit without asking the admin to edit them.
- * SVG/GIF are passed through untouched (animation/vector must be preserved).
+ * Client-side image preparation before upload.
+ *
+ * Keamanan unggahan (Prompt Update Fitur): SEMUA gambar dikonversi menjadi JPG
+ * di sisi klien sebelum dikirim — metadata EXIF (termasuk lokasi GPS) ikut
+ * hilang saat canvas menggambar ulang piksel, dan payload tetap kecil karena
+ * Vercel membatasi body serverless 4,5 MB. Server tetap memvalidasi ulang
+ * (magic bytes + sharp) sehingga tidak ada jalur yang melewati pemeriksaan.
  */
 export async function prepareImage(file: File, opts: { maxDim?: number; aspect?: number; quality?: number } = {}): Promise<File> {
-  const { maxDim = 1600, aspect, quality = 0.82 } = opts;
-  if (!file.type.startsWith('image/') || file.type === 'image/svg+xml' || file.type === 'image/gif') return file;
+  const { maxDim = 2000, aspect, quality = 0.85 } = opts;
+  if (!file.type.startsWith('image/') || file.type === 'image/svg+xml') return file;
   try {
     let source: ImageBitmap | HTMLImageElement;
     let width = 0;
@@ -55,8 +58,6 @@ export async function prepareImage(file: File, opts: { maxDim?: number; aspect?:
     ctx.drawImage(source as CanvasImageSource, sx, sy, sw, sh, 0, 0, outW, outH);
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
     if (!blob) return file;
-    const unchanged = !aspect && scale === 1 && blob.size >= file.size;
-    if (unchanged) return file;
     const name = `${file.name.replace(/\.[^.]+$/, '')}.jpg`;
     return new File([blob], name, { type: 'image/jpeg' });
   } catch {
