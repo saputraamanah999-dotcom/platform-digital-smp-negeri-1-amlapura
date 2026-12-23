@@ -17,6 +17,14 @@ import { Complaints, Guestbook, Ppdb, Contact } from './pages/public/ServiceForm
 import { LibraryPage, BookDetail } from './pages/public/LibraryPages';
 import { Mading, MadingSubmit, WorkDetail } from './pages/public/MadingPages';
 import { Login, ForgotPassword, ResetPassword } from './pages/auth/AuthPages';
+// Rilis 5.0 — halaman fitur baru (di-code-split agar bundle publik tetap ringan)
+const ReviewsPage = lazy(() => import('./pages/public/ReviewsPage'));
+const LostFoundPage = lazy(() => import('./pages/public/LostFoundPage'));
+const AlumniPage = lazy(() => import('./pages/public/AlumniPage'));
+const CalendarPage = lazy(() => import('./pages/public/CalendarPage'));
+const ReviewsAdmin = lazy(() => import('./pages/admin/ReviewsAdmin'));
+const PollsAdmin = lazy(() => import('./pages/admin/PollsAdmin'));
+const CompletenessAdmin = lazy(() => import('./pages/admin/CompletenessAdmin'));
 // Admin & portal modules are code-split so the public site stays light.
 const ResourcePage = lazy(() => import('./pages/admin/ResourcePage'));
 const ProfileContentAdmin = lazy(() => import('./pages/admin/ProfileContentAdmin'));
@@ -114,6 +122,10 @@ export default function App() {
                 <Route path="/mading/kirim" element={<MadingSubmit />} />
                 <Route path="/mading/karya/:slug" element={<WorkDetail />} />
                 <Route path="/cari" element={<SearchPage />} />
+                <Route path="/ulasan" element={<ReviewsPage />} />
+                <Route path="/barang-hilang" element={<LostFoundPage />} />
+                <Route path="/alumni" element={<AlumniPage />} />
+                <Route path="/kalender" element={<CalendarPage />} />
                 <Route path="/kontak" element={<Contact />} />
                 <Route path="/kebijakan-privasi" element={<Navigate to="/halaman/kebijakan-privasi" replace />} />
                 <Route path="*" element={<NotFound />} />
@@ -155,6 +167,15 @@ export default function App() {
                 <Route path="people" element={<ResourcePage resource="teachers" />} />
                 <Route path="media" element={<MediaManager />} />
                 <Route path="services/complaints" element={<ComplaintsAdmin />} />
+                <Route path="services/reviews" element={<ReviewsAdmin />} />
+                <Route path="services/polls" element={<PollsAdmin />} />
+                <Route path="services/comments" element={<ResourcePage resource="comments" />} />
+                <Route path="services/lost-items" element={<ResourcePage resource="lost_items" />} />
+                <Route path="services/counseling" element={<ResourcePage resource="counseling_slots" />} />
+                <Route path="services/counseling-bookings" element={<ResourcePage resource="counseling_bookings" />} />
+                <Route path="community/alumni" element={<ResourcePage resource="alumni" />} />
+                <Route path="academics/excul" element={<ResourcePage resource="extracurricular_members" />} />
+                <Route path="academics/excul-logs" element={<ResourcePage resource="activity_logs" />} />
                 <Route path="services/guestbook" element={<ResourcePage resource="guestbook_entries" />} />
                 <Route path="services/mading" element={<MadingAdmin />} />
                 <Route path="services/ppid" element={<ResourcePage resource="public_information" />} />
@@ -186,6 +207,7 @@ export default function App() {
                 <Route path="roles" element={<RolesAdmin />} />
                 <Route path="brand" element={<BrandAdmin />} />
                 <Route path="settings" element={<SettingsAdmin />} />
+                <Route path="dashboard-kelengkapan" element={<CompletenessAdmin />} />
                 <Route path="audit" element={<AuditLogPage />} />
                 <Route path="*" element={<Navigate to="/admin" replace />} />
               </Route>
