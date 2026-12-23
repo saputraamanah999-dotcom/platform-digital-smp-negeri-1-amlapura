@@ -15,6 +15,8 @@ import { publicText } from '../../lib/publicText';
 import { track } from '../../lib/analytics';
 import { DAPODIK_META, HERO_TEXT, SCHOOL_FACILITIES, SCHOOL_PROFILE, SCHOOL_STATS, WHY_CHOOSE_TEXT } from '../../data/dapodik';
 import { directionsUrl, schoolCoords } from '../../lib/social';
+import { PollWidget, ReviewsTeaser, SpmbCountdown } from '../../components/InteractiveWidgets';
+import HeroBackground from '../../components/HeroBackground';
 
 // Peta dimuat terpisah (code-split) agar halaman utama tetap ringan.
 const LazySchoolMap = lazy(() => import('../../components/SchoolMap'));
@@ -108,33 +110,24 @@ function HeroSlider({ slides, settings }: { slides: any[]; settings: Record<stri
       aria-roledescription="carousel"
       aria-label="Sorotan beranda"
     >
-      {/* Latar: foto resmi bila ada; bila belum, ilustrasi Bali berlapis + gradasi */}
-      {s.image_url ? (
-        <img key={`img-${s.id}-${index}`} src={s.image_url} alt={s.alt_text || ''} className="hero-photo absolute inset-0 h-full w-full object-cover" />
-      ) : (
-        <>
-          <div className="absolute inset-0 bg-[radial-gradient(900px_460px_at_86%_-10%,rgba(232,185,35,0.30),transparent_62%),linear-gradient(118deg,#0A2038_0%,#12355B_48%,#1A4A78_100%)]" aria-hidden="true" />
-          <BaliIllustration className="pointer-events-none absolute inset-y-0 right-0 hidden w-[58%] opacity-90 md:block" />
-          <BaliIllustration className="pointer-events-none absolute inset-y-0 left-0 w-[150%] opacity-70 md:hidden" />
-        </>
-      )}
+      {/* Latar: foto slide hero (diunggah Admin → Slider Beranda) atau latar global
+          dari Pengaturan; bila belum, gradasi biru laut bersih (HeroBackground) */}
+      <HeroBackground imageUrl={s.image_url || settings.hero_background_url || ''} alt={s.alt_text || 'Latar hero sekolah'} />
       <div className="hero-ornament pointer-events-none absolute inset-y-0 right-0 hidden w-[46%] md:block" aria-hidden="true" />
       <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(100deg,rgba(10,32,56,0.93)_0%,rgba(18,53,91,0.72)_46%,rgba(26,74,120,0.28)_100%)] md:bg-[linear-gradient(100deg,rgba(10,32,56,0.88)_0%,rgba(18,53,91,0.55)_60%,rgba(26,74,120,0.10)_100%)]" />
 
       <div className="container-school relative flex flex-1 items-center py-10 pb-8 sm:py-14">
         <div className="grid w-full gap-8 lg:grid-cols-[1.25fr_0.75fr] lg:items-center">
           <div key={`slide-${s.id}-${index}`} className="rise min-w-0">
-            <p className="inline-flex flex-wrap items-center gap-2 text-[13px] font-semibold text-gold">
+            <p className="inline-flex flex-wrap items-center gap-2 text-[13.5px] font-semibold text-gold">
               <span className="h-1.5 w-1.5 rounded-full bg-gold" /> Portal Resmi
               <span className="hidden h-3 w-px bg-white/30 sm:block" />
-              <span className="hidden items-center gap-1.5 sm:inline-flex">
-                <Icon name="sparkles" className="h-3.5 w-3.5 text-gold" /> {settings.motto || 'Gratha Jnana'}
-              </span>
+              <span className="hidden sm:inline">{settings.motto || 'Gratha Jnana'}</span>
               <span className="hidden h-3 w-px bg-white/30 md:block" />
-              <span className="hidden text-white/70 md:inline">Berakreditasi {settings.accreditation || SCHOOL_PROFILE.accreditation}</span>
+              <span className="hidden text-white/80 md:inline">Berakreditasi {settings.accreditation || SCHOOL_PROFILE.accreditation}</span>
             </p>
             <h1 className="hero-title mt-4 text-balance font-bold leading-[1.06]">{s.title}</h1>
-            {s.subtitle && <p className="mt-4 max-w-xl text-[15.5px] leading-relaxed text-white/85 sm:text-[18px]">{s.subtitle}</p>}
+            {s.subtitle && <p className="mt-4 max-w-xl text-pretty text-[15.5px] leading-relaxed text-white/85 sm:text-[18px]">{s.subtitle}</p>}
             <div className="mt-6 flex flex-wrap gap-2.5 sm:mt-7 sm:gap-3">
               {s.cta_url && s.cta_label && (
                 <LinkButton to={s.cta_url} variant="gold" size="lg" onClick={() => track('cta_click', { meta: { label: `Hero: ${s.cta_label}` } })}>
@@ -153,16 +146,16 @@ function HeroSlider({ slides, settings }: { slides: any[]; settings: Record<stri
           </div>
 
           {/* Kartu identitas ringkas di sisi kanan */}
-          <dl className="glass-dark hidden rounded-3xl p-5 sm:p-6 lg:grid lg:grid-cols-2 lg:gap-3">
+          <dl className="glass-dark hidden rounded-3xl p-6 sm:p-7 lg:grid lg:gap-3">
             {[
               { label: 'NPSN', value: settings.npsn || SCHOOL_PROFILE.npsn },
               { label: 'Akreditasi', value: settings.accreditation || SCHOOL_PROFILE.accreditation },
               { label: 'Kurikulum', value: settings.curriculum || 'Kurikulum Merdeka' },
               { label: 'Jam Layanan', value: settings.office_hours || SCHOOL_PROFILE.address ? settings.office_hours : 'Senin–Jumat' },
             ].filter((f) => (f.value || '').trim()).map((f) => (
-              <div key={f.label} className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
-                <dt className="text-[12px] font-medium text-white/60">{f.label}</dt>
-                <dd className="mt-0.5 break-words text-[15px] font-semibold text-white">{f.value}</dd>
+              <div key={f.label} className="flex items-baseline justify-between gap-3 border-b border-white/10 py-2.5 last:border-0 last:pb-0">
+                <dt className="text-[13px] font-medium text-white/75">{f.label}</dt>
+                <dd className="text-right text-[15.5px] font-semibold text-white">{f.value}</dd>
               </div>
             ))}
           </dl>
@@ -416,6 +409,12 @@ export default function Home() {
           </div>
         </section>
       )}
+
+      {/* 2a. HITUNG MUNDUR SPMB — hanya bila tanggal resmi diisi di Pengaturan */}
+      <SpmbCountdown />
+
+      {/* 2b. JAJAK PENDAPAT — satu suara per perangkat, hasil langsung */}
+      {on('quicklinks') !== false && <PollWidget />}
 
       {/* 3. PRINCIPAL GREETING — magazine layout */}
       {on('principal') && (
@@ -933,6 +932,9 @@ export default function Home() {
           </div>
         </section>
       )}
+
+      {/* 22b. ULASAN — testimoni nyata dari pengunjung (satu ulasan per perangkat) */}
+      <ReviewsTeaser />
 
       {/* 23. FAQ */}
       {on('faq') && faqs.length > 0 && (
