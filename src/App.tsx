@@ -1,7 +1,7 @@
-import { lazy } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
-import { SiteProvider } from './contexts/SiteContext';
+import { SiteProvider, useSite } from './contexts/SiteContext';
 import { ToastProvider } from './components/ui';
 import PublicLayout from './components/PublicLayout';
 import AdminLayout from './components/AdminLayout';
@@ -28,6 +28,8 @@ const NavigationBuilder = lazy(() => import('./pages/admin/NavigationBuilder'));
 const UsersAdmin = lazy(() => import('./pages/admin/UsersAdmin'));
 const RolesAdmin = lazy(() => import('./pages/admin/RolesAdmin'));
 const SettingsAdmin = lazy(() => import('./pages/admin/SettingsAdmin'));
+const BrandAdmin = lazy(() => import('./pages/admin/BrandAdmin'));
+const BootLoader = lazy(() => import('./components/BrandLoader'));
 const AuditLogPage = lazy(() => import('./pages/admin/AuditLogPage'));
 const ComplaintsAdmin = lazy(() => import('./pages/admin/ComplaintsAdmin'));
 const MadingAdmin = lazy(() => import('./pages/admin/MadingAdmin'));
@@ -55,12 +57,33 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+/**
+ * BootGate — layar loading berlogo saat pengaturan situs dimuat.
+ * Hilang segera setelah halaman siap; batas maksimal 3 detik.
+ */
+function BootGate({ children }: { children: React.ReactNode }) {
+  const { loading, settingsError } = useSite();
+  useEffect(() => {
+    const boot = document.getElementById('boot-loader');
+    if (boot?.parentNode) boot.parentNode.removeChild(boot);
+  }, []);
+  if (loading && !settingsError) {
+    return (
+      <Suspense fallback={null}>
+        <BootLoader />
+      </Suspense>
+    );
+  }
+  return <>{children}</>;
+}
+
 export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
         <SiteProvider>
-          <ToastProvider>
+          <BootGate>
+            <ToastProvider>
             <Routes>
               <Route element={<PublicLayout />}>
                 <Route path="/" element={<Home />} />
@@ -161,6 +184,7 @@ export default function App() {
                 <Route path="operations/bookings" element={<ResourcePage resource="facility_bookings" />} />
                 <Route path="users" element={<UsersAdmin />} />
                 <Route path="roles" element={<RolesAdmin />} />
+                <Route path="brand" element={<BrandAdmin />} />
                 <Route path="settings" element={<SettingsAdmin />} />
                 <Route path="audit" element={<AuditLogPage />} />
                 <Route path="*" element={<Navigate to="/admin" replace />} />
@@ -171,6 +195,7 @@ export default function App() {
               </Route>
             </Routes>
           </ToastProvider>
+          </BootGate>
         </SiteProvider>
       </AuthProvider>
     </BrowserRouter>

@@ -55,6 +55,17 @@ export function isSafeUrl(url) {
   return /^https?:\/\//i.test(u) || /^mailto:/i.test(u) || /^tel:/i.test(u);
 }
 
+/** URL media sosial: hanya https dengan hostname valid (Prompt Update Fitur §5). */
+export function isSafeSocialUrl(url) {
+  if (!url) return false;
+  try {
+    const parsed = new URL(String(url).trim());
+    return parsed.protocol === 'https:' && !!parsed.hostname && parsed.hostname.includes('.');
+  } catch {
+    return false;
+  }
+}
+
 export function slugify(s) {
   return String(s || '')
     .toLowerCase()

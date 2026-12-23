@@ -73,9 +73,17 @@ export function qs(params: Record<string, unknown>) {
 
 /** Upload a file via the validated server gateway. Returns a public URL (scope public) or a private path. */
 export async function uploadFile(file: File, opts: { folder?: string; scope?: 'public' | 'form' | 'private'; altText?: string; aspect?: number; maxDim?: number } = {}) {
-  // Phone photos are centre-cropped (optional aspect) and compressed automatically.
+  if (file.type === 'image/svg+xml') {
+    throw new Error('Berkas SVG tidak diizinkan. Simpan gambar sebagai JPG lalu unggah kembali.');
+  }
+  // Phone photos are re-encoded to JPG (metadata & GPS stripped) and compressed automatically.
   if (file.type.startsWith('image/')) {
     file = await prepareImage(file, { aspect: opts.aspect, maxDim: opts.maxDim });
+    if (file.size > 5 * 1024 * 1024) {
+      throw new Error('Gambar melebihi 5 MB setelah dikompresi. Gunakan gambar berukuran lebih kecil.');
+    }
+  } else if (file.size > 3 * 1024 * 1024) {
+    throw new Error('Ukuran dokumen melebihi batas 3 MB. Gunakan versi yang lebih kecil.');
   }
   const base64 = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
