@@ -336,7 +336,7 @@ export function PageHero({ title, subtitle, crumbs, children, image, align = 'le
   return (
     <section className="relative overflow-hidden bg-navy text-white">
       {image && <img src={image} alt="" className="absolute inset-0 h-full w-full object-cover opacity-20" loading="lazy" />}
-      <div className="absolute inset-0 bg-[radial-gradient(900px_400px_at_85%_-10%,rgba(200,169,91,0.28),transparent_60%),linear-gradient(120deg,#0A1D36_0%,#102B50_45%,#153B68_100%)]" />
+      <div className="absolute inset-0 bg-[linear-gradient(120deg,#0A1D36_0%,#102B50_45%,#153B68_100%)]" />
       <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-gold/60 to-transparent" />
       <div className={cn('container-school relative py-12 sm:py-16', align === 'center' && 'text-center')}>
         {crumbs && (

@@ -1,8 +1,12 @@
 @import "tailwindcss";
 
+/* Font: Fraunces (judul) + Source Sans 3 (isi) via paket @fontsource —
+   di-bundle Vite ke aset same-origin, aman CSP font-src 'self', offline-ready. */
+
 @theme {
   /* Arah desain v3: putih, biru laut #12355B, biru langit #3BA7E0, emas #E8B923,
-     merah #C8362D sedikit saja, selingan #EAF6FD. Judul Fraunces, isi Plus Jakarta Sans. */
+     merah #C8362D sedikit saja, selingan #EAF6FD. Judul Fraunces, isi Source Sans 3
+     (Prompt Induk §6: isi minimal 16px, teks fungsi minimal 12px). */
   --color-navy: #12355B;
   --color-navy-deep: #0A2038;
   --color-royal: #1A4A78;
@@ -21,7 +25,7 @@
   --color-success: #1E7B4D;
   --color-warning: #B4690E;
   --color-danger: #C8362D;
-  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-sans: "Source Sans 3", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-display: "Fraunces", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
   --shadow-glass: 0 24px 60px -28px rgba(18, 53, 91, 0.42);
   --shadow-card: 0 10px 28px -18px rgba(18, 53, 91, 0.22);
@@ -34,7 +38,7 @@
     background-color: #FFFFFF;
     color: var(--color-ink);
     font-family: var(--font-sans);
-    font-size: 15px;
+    font-size: 16px;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
     overflow-x: hidden;
@@ -101,10 +105,11 @@
 
 /* Mobile typography floor: body copy 14–16px, captions ≥ 12px */
 @media (max-width: 639px) {
-  .prose-school { font-size: 15px; line-height: 1.75; }
-  .prose-school.prose-sm { font-size: 14px; }
+  .prose-school { font-size: 15.5px; line-height: 1.75; }
+  .prose-school.prose-sm { font-size: 14.5px; }
   .text-\[13px\], .text-\[13\.5px\] { font-size: 14px; }
-  .text-\[11px\], .text-\[11\.5px\], .text-\[10\.5px\], .text-\[10px\] { font-size: 12px; }
+  /* Lantai teks fungsi 12px di HP (temuan Impeccable: 10–11,5px) */
+  .text-\[11px\], .text-\[11\.5px\], .text-\[10\.5px\], .text-\[10px\], .text-\[9\.5px\] { font-size: 12px; }
 }
 @utility bg-grid {
   background-image: linear-gradient(rgba(220, 229, 239, 0.55) 1px, transparent 1px), linear-gradient(90deg, rgba(220, 229, 239, 0.55) 1px, transparent 1px);
@@ -211,6 +216,30 @@
   hyphens: auto;
 }
 @media (min-width: 640px) { .menu-cepat-label { font-size: 13px; } }
+
+/* ---------------------------------------------------------------------------
+   Kontras WCAG AA (4,5:1) — memperbaiki temuan Impeccable pada mode gelap:
+   label menu cepat dan teks akademik biru tidak lagi gelap-atas-gelap.
+--------------------------------------------------------------------------- */
+.dark .menu-cepat-label { color: #EAF2FA; }
+.dark .text-academic { color: #8CC4EF; }
+.dark .prose-school a { color: #8CC4EF; }
+.dark .text-\[\#7a5f1c\] { color: #F3D98C; }
+.dark .text-\[\#6b5318\] { color: #F3D98C; }
+
+/* Aksesibilitas lanjutan (Admin → Pengaturan / kontrol situs):
+   kontras tinggi dan jarak baca, diaktifkan lewat atribut data pada <html>. */
+html[data-contrast="high"] body { background-color: #FFFFFF; color: #0A1522; }
+html[data-contrast="high"] .text-muted, html[data-contrast="high"] .text-slate-600 { color: #24354A !important; }
+html[data-contrast="high"] .text-academic { color: #14497C !important; }
+html[data-contrast="high"] .menu-cepat-label { color: #0A2038 !important; }
+html[data-contrast="high"] .prose-school { color: #0A1522; }
+html[data-contrast="high"] .glass { background: #FFFFFF; }
+html[data-contrast="high"] .dark .text-muted, html[data-contrast="high"] .dark .text-slate-600 { color: #F2F7FD !important; }
+html[data-contrast="high"] .dark .text-academic { color: #A8D5FA !important; }
+html[data-contrast="high"] .dark .menu-cepat-label { color: #FFFFFF !important; }
+html[data-textsize="large"] { font-size: 112%; }
+html[data-textsize="large"] .prose-school { line-height: 1.95; }
 
 /* Konten tidak tertutup menu bawah mobile (menu ±64px + safe area). */
 main { padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }

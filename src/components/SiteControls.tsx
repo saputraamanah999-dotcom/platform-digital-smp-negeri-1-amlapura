@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import Icon from './Icon';
 import { cn } from './ui';
+import { post } from '../lib/api';
+import { getDeviceId } from '../lib/device';
+import { useSite } from '../contexts/SiteContext';
 
 const SCALES = [
   { key: 'sm', label: 'A−', value: '93.75%', title: 'Perkecil ukuran huruf' },
@@ -21,7 +24,7 @@ export default function SiteControls({ variant = 'footer' }: { variant?: 'footer
       return 'md';
     }
   });
-  const [installEvent, setInstallEvent] = useState<any>(null);
+  const [installEvent, setInstallEvent] = useState<{ prompt: () => void; userChoice?: Promise<unknown> } | null>(null);
   const [installed, setInstalled] = useState(false);
   const [dark, setDark] = useState<boolean>(() => {
     try {
@@ -30,6 +33,16 @@ export default function SiteControls({ variant = 'footer' }: { variant?: 'footer
       return false;
     }
   });
+  const [highContrast, setHighContrast] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('smpn1_contrast') === 'high';
+    } catch {
+      return false;
+    }
+  });
+  const { settings } = useSite();
+  const [notifState, setNotifState] = useState<string>(() => (typeof Notification !== 'undefined' ? Notification.permission : 'unsupported'));
+  const [notifMsg, setNotifMsg] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
 
@@ -52,10 +65,21 @@ export default function SiteControls({ variant = 'footer' }: { variant?: 'footer
     }
   }, [scale]);
 
+  // Kontras tinggi (aksesibilitas lanjutan) — atribut data pada <html>.
+  useEffect(() => {
+    if (highContrast) document.documentElement.setAttribute('data-contrast', 'high');
+    else document.documentElement.removeAttribute('data-contrast');
+    try {
+      localStorage.setItem('smpn1_contrast', highContrast ? 'high' : 'normal');
+    } catch {
+      /* ignore */
+    }
+  }, [highContrast]);
+
   useEffect(() => {
     const onPrompt = (e: Event) => {
       e.preventDefault();
-      setInstallEvent(e);
+      setInstallEvent(e as unknown as { prompt: () => void; userChoice?: Promise<unknown> });
     };
     const onInstalled = () => {
       setInstalled(true);
@@ -96,6 +120,56 @@ export default function SiteControls({ variant = 'footer' }: { variant?: 'footer
     }
     setInstallEvent(null);
     setOpen(false);
+  };
+
+  /** Baca nyaring: bacakan isi utama halaman dengan suara perangkat. */
+  const readAloud = () => {
+    try {
+      if (window.speechSynthesis.speaking) {
+        window.speechSynthesis.cancel();
+        setNotifMsg('Pembacaan dihentikan.');
+        return;
+      }
+      const main = document.querySelector('main');
+      const text = (main?.innerText || '').slice(0, 4000);
+      if (!text.trim()) return;
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'id-ID';
+      utter.rate = 0.98;
+      utter.onend = () => setNotifMsg(null);
+      window.speechSynthesis.speak(utter);
+      setNotifMsg('Membacakan halaman… tekan lagi untuk berhenti.');
+    } catch {
+      setNotifMsg('Pembaca suara tidak tersedia di perangkat ini.');
+    }
+  };
+
+  /** Notifikasi & PWA: izin eksplisit, lalu daftarkan langganan push bila kunci VAPID sudah diatur admin. */
+  const enableNotifications = async () => {
+    if (typeof Notification === 'undefined') {
+      setNotifMsg('Perangkat ini tidak mendukung notifikasi.');
+      return;
+    }
+    try {
+      const perm = await Notification.requestPermission();
+      setNotifState(perm);
+      if (perm !== 'granted') {
+        setNotifMsg('Izin notifikasi belum diberikan.');
+        return;
+      }
+      const vapid = (settings.push_vapid_public_key || '').trim();
+      if (!('serviceWorker' in navigator) || !('PushManager' in window) || !vapid) {
+        setNotifMsg('Izin diberikan. Pemberitahuan penting akan tampil saat Anda membuka situs. (Kunci VAPID untuk push penuh belum diatur admin.)');
+        return;
+      }
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: vapid });
+      const raw = sub.toJSON() as { endpoint?: string; keys?: Record<string, string> };
+      await post('/api/push', { endpoint: raw.endpoint, keys: raw.keys, device_hash: getDeviceId() });
+      setNotifMsg('Notifikasi aktif. Anda akan menerima pengumuman penting sekolah.');
+    } catch {
+      setNotifMsg('Gagal mengaktifkan notifikasi. Coba lagi nanti.');
+    }
   };
 
   return (
@@ -159,6 +233,35 @@ export default function SiteControls({ variant = 'footer' }: { variant?: 'footer
               <span className={cn('absolute h-5 w-5 rounded-full bg-white shadow transition-all', dark ? 'left-[22px]' : 'left-0.5')} />
             </span>
           </label>
+
+          {/* Kontras tinggi */}
+          <label className="mt-2 flex cursor-pointer items-center justify-between gap-3 rounded-xl bg-mist px-3 py-2.5">
+            <span className="inline-flex items-center gap-2 text-[13px] font-semibold text-navy">
+              <Icon name="eye" className="h-4 w-4 text-academic" />
+              Kontras tinggi
+            </span>
+            <span className="relative inline-flex h-6 w-11 items-center rounded-full transition-colors" style={{ backgroundColor: highContrast ? 'var(--color-academic)' : '#CBD5E1' }}>
+              <input type="checkbox" className="sr-only" checked={highContrast} onChange={(e) => setHighContrast(e.target.checked)} aria-label="Aktifkan kontras tinggi" />
+              <span className={cn('absolute h-5 w-5 rounded-full bg-white shadow transition-all', highContrast ? 'left-[22px]' : 'left-0.5')} />
+            </span>
+          </label>
+
+          {/* Baca nyaring + notifikasi */}
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <button type="button" onClick={readAloud} className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-line bg-white px-2 text-[12.5px] font-semibold text-navy hover:bg-softblue">
+              <Icon name="play" className="h-4 w-4" /> Baca nyaring
+            </button>
+            {notifState === 'granted' ? (
+              <span className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-success/30 bg-success/10 px-2 text-[12.5px] font-semibold text-success">
+                <Icon name="bell" className="h-4 w-4" /> Notifikasi aktif
+              </span>
+            ) : (
+              <button type="button" onClick={enableNotifications} className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-line bg-white px-2 text-[12.5px] font-semibold text-navy hover:bg-softblue">
+                <Icon name="bell" className="h-4 w-4" /> Izin notifikasi
+              </button>
+            )}
+          </div>
+          {notifMsg && <p className="mt-2 text-[12px] leading-relaxed text-muted" role="status">{notifMsg}</p>}
 
           {installEvent && !installed && (
             <button type="button" onClick={install} className="mt-2.5 flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-gold/40 bg-gold/15 px-3 text-[12.5px] font-semibold text-[#6b5318] hover:bg-gold/25">
